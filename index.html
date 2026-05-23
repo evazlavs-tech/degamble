@@ -1,0 +1,2014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>DeGamble</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0D0D0F;
+    --bg-soft: #10101A;
+    --bg-navy: #0C0C18;
+    --card: #13131C;
+    --card-hover: #1A1A26;
+    --border: #1E1E2E;
+    --border-active: #4F6EF7;
+    --text: #FFFFFF;
+    --text-muted: #6B6B80;
+    --text-soft: #9898AC;
+    --accent: #4F6EF7;
+    --accent-hover: #3D5CE0;
+    --red: #E84040;
+    --red-soft: #FF6B6B;
+    --amber: #F59E0B;
+    --green: #22C55E;
+    --separator: #1A1A24;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  #app {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+  }
+
+  .phone-shell {
+    width: 100%;
+    max-width: 430px;
+    height: 100%;
+    max-height: 932px;
+    position: relative;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  /* Progress bar at top */
+  .progress-track {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--border);
+    z-index: 100;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .progress-track.visible { opacity: 1; }
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.5s ease;
+  }
+
+  /* Screens */
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 60px 28px 48px;
+    overflow-y: auto;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(40px);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    scrollbar-width: none;
+  }
+  .screen::-webkit-scrollbar { display: none; }
+  .screen.active {
+    opacity: 1;
+    pointer-events: all;
+    transform: translateX(0);
+  }
+  .screen.exiting {
+    opacity: 0;
+    transform: translateX(-40px);
+    pointer-events: none;
+  }
+
+  /* Full-height centering screens */
+  .screen-centered {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    gap: 0;
+  }
+
+  /* Typography */
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+  }
+  .eyebrow.accent { color: var(--accent); }
+  .eyebrow.red { color: var(--red); }
+
+  h1 {
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1.15;
+    color: var(--text);
+    margin-bottom: 20px;
+  }
+  h1.xl { font-size: 40px; }
+  h1.huge {
+    font-size: 72px;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -2px;
+  }
+
+  h2 {
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--text);
+    margin-bottom: 16px;
+  }
+
+  p {
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--text-soft);
+    margin-bottom: 16px;
+  }
+  p:last-child { margin-bottom: 0; }
+  p strong { color: var(--text); font-weight: 600; }
+
+  .text-muted {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  .separator {
+    width: 40px;
+    height: 1px;
+    background: var(--separator);
+    margin: 20px auto;
+  }
+
+  /* Buttons */
+  .btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 18px 24px;
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s ease;
+    letter-spacing: 0.01em;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary:disabled { opacity: 0.35; cursor: default; transform: none; }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 500;
+    padding: 12px;
+  }
+  .btn-ghost:hover { color: var(--text-soft); }
+
+  /* CTA area */
+  .cta-area {
+    margin-top: auto;
+    padding-top: 32px;
+  }
+  .cta-hint {
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .card:hover { border-color: #2E2E42; background: var(--card-hover); }
+  .card.selected {
+    border-color: var(--accent);
+    background: rgba(79, 110, 247, 0.08);
+  }
+  .card-text {
+    flex: 1;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.4;
+  }
+  .card-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 3px;
+    font-weight: 400;
+  }
+  .card-check {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .card.selected .card-check {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+  .card-check svg { opacity: 0; transition: opacity 0.15s; }
+  .card.selected .card-check svg { opacity: 1; }
+
+  /* Checkbox cards */
+  .checkbox-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .checkbox-card:hover { border-color: #2E2E42; background: var(--card-hover); }
+  .checkbox-card.checked {
+    border-color: var(--accent);
+    background: rgba(79, 110, 247, 0.08);
+  }
+  .cb-box {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    border: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .checkbox-card.checked .cb-box {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+  .cb-box svg { opacity: 0; transition: opacity 0.15s; }
+  .checkbox-card.checked .cb-box svg { opacity: 1; }
+  .cb-text {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.4;
+  }
+
+  /* Input */
+  .input-wrap {
+    margin: 32px 0;
+  }
+  .input-field {
+    width: 100%;
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 20px;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--text);
+    font-family: inherit;
+    outline: none;
+    text-align: center;
+    transition: border-color 0.2s;
+  }
+  .input-field::placeholder { color: var(--text-muted); font-weight: 400; }
+  .input-field:focus { border-color: var(--accent); }
+  .input-hint {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 10px;
+  }
+
+  /* Slider */
+  .slider-wrap { margin: 28px 0; }
+  .slider-value {
+    font-size: 52px;
+    font-weight: 900;
+    color: var(--text);
+    text-align: center;
+    letter-spacing: -1px;
+    line-height: 1;
+    margin-bottom: 24px;
+  }
+  .slider-value span { font-size: 28px; font-weight: 700; }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--border);
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 0 4px rgba(79,110,247,0.2);
+    transition: box-shadow 0.2s;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover {
+    box-shadow: 0 0 0 6px rgba(79,110,247,0.3);
+  }
+
+  .slider-calc {
+    margin-top: 20px;
+    background: var(--card);
+    border-radius: 12px;
+    padding: 16px 20px;
+    text-align: center;
+  }
+  .calc-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 0;
+  }
+  .calc-row .label { font-size: 13px; color: var(--text-muted); }
+  .calc-row .val { font-size: 15px; font-weight: 700; color: var(--text); }
+  .calc-row .val.big { font-size: 22px; color: var(--red-soft); }
+
+  /* Diagram */
+  .diagram {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    margin: 28px 0;
+    background: var(--card);
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .diagram-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+  }
+  .diagram-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .diagram-label { font-size: 11px; color: var(--text-muted); text-align: center; }
+  .diagram-arrow {
+    color: var(--border);
+    font-size: 18px;
+    margin: 0 4px;
+    padding-bottom: 12px;
+  }
+
+  /* Wave chart placeholder */
+  .wave-chart {
+    margin: 20px 0;
+    background: var(--card);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+  }
+
+  /* Step chart */
+  .step-chart {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 20px;
+    margin: 24px 0;
+  }
+  .step-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .step-label { font-size: 12px; color: var(--text-muted); width: 72px; flex-shrink: 0; }
+  .step-bar-wrap { flex: 1; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .step-bar { height: 100%; border-radius: 4px; background: var(--accent); }
+  .step-val { font-size: 13px; font-weight: 700; color: var(--text); width: 50px; text-align: right; flex-shrink: 0; }
+
+  /* 2x2 grid */
+  .grid-2x2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 20px 0;
+  }
+  .grid-card {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 16px 14px;
+    border: 1px solid var(--border);
+  }
+  .grid-card .icon { font-size: 22px; margin-bottom: 8px; }
+  .grid-card .gc-title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .grid-card .gc-text { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
+
+  /* Quotes list */
+  .quote-list { display: flex; flex-direction: column; gap: 10px; margin: 20px 0; }
+  .quote-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 10px 10px 0;
+    padding: 14px 16px;
+    font-size: 14px;
+    font-style: italic;
+    color: var(--text-soft);
+    font-weight: 500;
+    opacity: 0;
+    transform: translateX(-12px);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  .quote-item.visible { opacity: 1; transform: translateX(0); }
+
+  /* Stat blocks */
+  .stat-block {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px 20px;
+    margin-bottom: 12px;
+  }
+  .stat-number {
+    font-size: 56px;
+    font-weight: 900;
+    color: var(--accent);
+    line-height: 1;
+    letter-spacing: -2px;
+    margin-bottom: 6px;
+  }
+  .stat-label { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 6px; line-height: 1.4; }
+  .stat-sub { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+
+  /* Loading screen */
+  .loading-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    height: 100%;
+  }
+  .loading-logo {
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    color: var(--text);
+    margin-bottom: 60px;
+  }
+  .loading-logo span { color: var(--accent); }
+  .loading-messages {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-soft);
+    height: 22px;
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  .progress-bar-track {
+    width: 240px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    width: 0%;
+    transition: width 0.3s ease;
+  }
+  .loading-sub { font-size: 12px; color: var(--text-muted); }
+
+  /* Gauge */
+  .gauge-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 20px 0;
+  }
+  .gauge-svg { overflow: visible; }
+  .gauge-score {
+    font-size: 48px;
+    font-weight: 900;
+    color: var(--text);
+    letter-spacing: -2px;
+    line-height: 1;
+    margin-top: 8px;
+  }
+  .gauge-label {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    margin-top: 4px;
+    text-transform: uppercase;
+  }
+  .gauge-label.high { color: var(--red); }
+  .gauge-label.moderate { color: var(--amber); }
+
+  /* Financial impact */
+  .impact-lines { display: flex; flex-direction: column; gap: 8px; margin: 24px 0; }
+  .impact-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 14px 18px;
+    background: var(--card);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+  .impact-row .impact-label { font-size: 13px; color: var(--text-muted); }
+  .impact-row .impact-val { font-size: 18px; font-weight: 800; color: var(--text); }
+  .impact-row.big .impact-val { font-size: 28px; color: var(--red-soft); }
+  .impact-row.ten .impact-val { font-size: 22px; color: var(--text-muted); }
+
+  .comparison-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 20px;
+  }
+  .comp-card {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 16px 14px;
+    border: 1px solid var(--border);
+    text-align: center;
+  }
+  .comp-icon { font-size: 28px; margin-bottom: 8px; }
+  .comp-text { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
+
+  /* Trigger cards */
+  .trigger-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .risk-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 4px;
+  }
+  .risk-dot.high { background: var(--red); box-shadow: 0 0 6px var(--red); }
+  .risk-dot.med { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+  .trigger-name { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .trigger-desc { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+
+  /* Bar chart comparison */
+  .bar-chart { background: var(--card); border-radius: 14px; padding: 20px; margin: 20px 0; }
+  .bar-row { margin-bottom: 18px; }
+  .bar-row-label { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+  .bar-outer { height: 12px; background: var(--border); border-radius: 6px; overflow: hidden; }
+  .bar-inner { height: 100%; border-radius: 6px; transition: width 1s ease; }
+  .bar-inner.avg { background: var(--green); width: 0%; }
+  .bar-inner.you { background: var(--red); width: 0%; }
+
+  /* Timeline */
+  .timeline { position: relative; padding-left: 24px; margin: 20px 0; }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 8px; top: 8px; bottom: 0;
+    width: 2px;
+    background: var(--border);
+  }
+  .tl-item {
+    position: relative;
+    margin-bottom: 24px;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  .tl-item.visible { opacity: 1; transform: translateY(0); }
+  .tl-dot {
+    position: absolute;
+    left: -20px;
+    top: 4px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid var(--bg);
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+  .tl-dot.today { background: var(--green); box-shadow: 0 0 0 2px var(--green); }
+  .tl-when { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--accent); text-transform: uppercase; margin-bottom: 4px; }
+  .tl-what { font-size: 14px; color: var(--text-soft); line-height: 1.5; }
+  .tl-what strong { color: var(--text); }
+
+  /* Paywall */
+  .plan-card {
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    border: 2px solid var(--border);
+    background: var(--card);
+  }
+  .plan-card.best {
+    border-color: var(--accent);
+    background: rgba(79,110,247,0.06);
+  }
+  .plan-badge {
+    position: absolute;
+    top: -11px;
+    left: 18px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+  .plan-name { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .plan-price { font-size: 28px; font-weight: 900; color: var(--text); }
+  .plan-price span { font-size: 14px; font-weight: 400; color: var(--text-muted); }
+  .plan-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  .trust-row {
+    display: flex;
+    gap: 8px;
+    margin: 16px 0;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .trust-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-muted);
+    background: var(--card);
+    border-radius: 8px;
+    padding: 6px 10px;
+  }
+
+  .summary-items {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 16px 18px;
+    margin-bottom: 24px;
+    border: 1px solid var(--border);
+  }
+  .summary-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+    font-size: 14px;
+  }
+  .summary-row .check { color: var(--green); }
+  .summary-row .label { color: var(--text-muted); flex: 1; }
+  .summary-row .val { font-weight: 600; color: var(--text); }
+
+  /* Testimonial card */
+  .testimonial-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px;
+    margin: 20px 0;
+    position: relative;
+  }
+  .testimonial-card::before {
+    content: '"';
+    position: absolute;
+    top: -10px; left: 18px;
+    font-size: 60px;
+    color: var(--accent);
+    font-family: Georgia, serif;
+    line-height: 1;
+  }
+  .t-avatar {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 14px;
+  }
+  .t-quote { font-size: 14px; color: var(--text-soft); line-height: 1.7; font-style: italic; margin-bottom: 14px; }
+  .t-name { font-size: 13px; font-weight: 700; color: var(--text); }
+  .t-sub { font-size: 12px; color: var(--text-muted); }
+
+  /* Goal buttons */
+  .goal-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 24px 0;
+  }
+  .goal-btn {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+  .goal-btn:hover { border-color: #2E2E42; background: var(--card-hover); }
+  .goal-btn.selected { border-color: var(--accent); background: rgba(79,110,247,0.08); }
+  .goal-btn .goal-sub { font-size: 11px; font-weight: 400; color: var(--text-muted); margin-top: 4px; }
+
+  .goal-confirm {
+    text-align: center;
+    font-size: 15px;
+    color: var(--accent);
+    font-weight: 600;
+    margin-top: 8px;
+    min-height: 24px;
+  }
+
+  /* Message overlay */
+  .inline-message {
+    background: rgba(79,110,247,0.1);
+    border: 1px solid rgba(79,110,247,0.2);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 14px;
+    color: var(--text-soft);
+    line-height: 1.5;
+    margin-top: 16px;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  .inline-message.visible { opacity: 1; transform: translateY(0); }
+  .inline-message.red-tint {
+    background: rgba(232,64,64,0.08);
+    border-color: rgba(232,64,64,0.2);
+  }
+
+  /* Big bold binary */
+  .binary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 32px 0; }
+  .binary-btn {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 20px;
+    text-align: center;
+    cursor: pointer;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text);
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+  .binary-btn:hover { background: var(--card-hover); border-color: #2E2E42; }
+  .binary-btn.selected { border-color: var(--accent); background: rgba(79,110,247,0.08); }
+
+  /* Warm text transition */
+  .warm-text {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text);
+    text-align: center;
+    line-height: 1.3;
+    margin-bottom: 12px;
+  }
+
+  /* Particles / glow overlay */
+  .glow {
+    position: fixed;
+    width: 300px; height: 300px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(79,110,247,0.08) 0%, transparent 70%);
+    pointer-events: none;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+  }
+
+  @media (min-width: 431px) {
+    .phone-shell {
+      border-radius: 40px;
+      box-shadow: 0 40px 120px rgba(0,0,0,0.8), inset 0 0 0 1px rgba(255,255,255,0.05);
+    }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="phone-shell">
+    <div class="glow" id="glow"></div>
+    <div class="progress-track" id="progressTrack">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <div id="screens"></div>
+  </div>
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────
+const state = {
+  currentScreen: 1,
+  name: '',
+  weeklySpend: 50,
+  biggestLoss: 500,
+  duration: '',
+  frequency: '',
+  triggers: [],
+  motivation: [],
+  previousAttempts: '',
+  whoKnows: '',
+  hasLied: '',
+  goal: '',
+  goalDays: 0,
+};
+
+const TOTAL_SCREENS = 29;
+
+// ─── HELPERS ─────────────────────────────────────────────────────
+const fmt = (n) => '€' + Math.round(n).toLocaleString('de-DE');
+
+function riskScore() {
+  let score = 3.0;
+  const freq = state.frequency;
+  if (freq === 'Every day') score += 2.5;
+  else if (freq === 'A few times a week') score += 1.8;
+  else if (freq === 'Mainly on match days') score += 1.0;
+  else if (freq === 'Weekends only') score += 0.5;
+  else if (freq === 'It varies a lot') score += 1.2;
+
+  if (state.weeklySpend > 200) score += 1.5;
+  else if (state.weeklySpend > 100) score += 1.0;
+  else if (state.weeklySpend > 50) score += 0.5;
+
+  if (state.biggestLoss > 2000) score += 1.2;
+  else if (state.biggestLoss > 500) score += 0.7;
+
+  const dur = state.duration;
+  if (dur === '5+ years') score += 1.0;
+  else if (dur === '3 – 5 years') score += 0.7;
+  else if (dur === '1 – 3 years') score += 0.4;
+
+  if (state.triggers.length >= 5) score += 0.5;
+  if (state.hasLied === 'Yes') score += 0.3;
+  if (state.whoKnows === 'Nobody knows — I carry this alone') score += 0.3;
+  if (state.whoKnows === 'I\'ve hidden it from almost everyone') score += 0.5;
+
+  return Math.min(9.9, Math.max(4.0, score)).toFixed(1);
+}
+
+function riskLabel(score) {
+  const s = parseFloat(score);
+  if (s >= 8.5) return { label: 'SEVERE', class: 'high', percentile: '5%' };
+  if (s >= 7.0) return { label: 'HIGH RISK', class: 'high', percentile: '15%' };
+  if (s >= 5.5) return { label: 'MODERATE RISK', class: 'moderate', percentile: '40%' };
+  return { label: 'ELEVATED', class: 'moderate', percentile: '60%' };
+}
+
+function getTopTriggers() {
+  const triggerData = {
+    'After a loss — to win back what I lost': {
+      name: 'Chasing losses',
+      desc: 'The "I\'ll win it back" impulse is the most financially dangerous trigger in sports betting.',
+      risk: 'high'
+    },
+    'When I get a bonus, promo or free bet offer': {
+      name: 'Bonus & promo traps',
+      desc: 'Engineered by behavioral psychologists to re-engage you at your weakest moments.',
+      risk: 'high'
+    },
+    'While watching a match live': {
+      name: 'Live match impulse',
+      desc: 'In-play betting activates a separate impulse pathway — faster and harder to resist.',
+      risk: 'med'
+    },
+    'When I\'m stressed, anxious or overwhelmed': {
+      name: 'Emotional escape',
+      desc: 'Betting as stress relief creates a powerful psychological dependency loop.',
+      risk: 'high'
+    },
+    'Late at night, when I can\'t sleep': {
+      name: 'Late-night vulnerability',
+      desc: 'Decision-making is weakest late at night. Betting apps know this.',
+      risk: 'med'
+    },
+    'When I\'m bored or have nothing to do': {
+      name: 'Boredom trigger',
+      desc: 'Boredom is one of the most common relapse triggers — and one of the most manageable.',
+      risk: 'med'
+    },
+    'After a drink or two': {
+      name: 'Alcohol combination',
+      desc: 'Alcohol lowers impulse control significantly. A dangerous combination with betting.',
+      risk: 'high'
+    },
+    'When I\'m with friends who also bet': {
+      name: 'Social pressure',
+      desc: 'Social betting normalizes frequency and spend. Peer pressure is a hidden driver.',
+      risk: 'med'
+    },
+    'When I\'m feeling low or empty': {
+      name: 'Mood trigger',
+      desc: 'Using gambling to fill emotional emptiness creates deep psychological dependency.',
+      risk: 'high'
+    }
+  };
+
+  const selected = state.triggers.filter(t => triggerData[t]);
+  const sorted = selected.sort((a, b) => {
+    const ra = triggerData[a]?.risk === 'high' ? 0 : 1;
+    const rb = triggerData[b]?.risk === 'high' ? 0 : 1;
+    return ra - rb;
+  });
+  return sorted.slice(0, 3).map(t => ({ ...triggerData[t], key: t }));
+}
+
+function goalDateString() {
+  if (!state.goalDays) return '[date]';
+  const d = new Date();
+  d.setDate(d.getDate() + state.goalDays);
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+// ─── SVG GAUGE ───────────────────────────────────────────────────
+function buildGauge(score) {
+  const s = parseFloat(score);
+  const pct = (s - 4.0) / (9.9 - 4.0);
+  const ANGLE_RANGE = 180;
+  const startAngle = -180;
+  const endAngle = startAngle + ANGLE_RANGE * pct;
+  const cx = 100, cy = 90, r = 70;
+
+  function polarToXY(angle, radius) {
+    const a = (angle * Math.PI) / 180;
+    return { x: cx + radius * Math.cos(a), y: cy + radius * Math.sin(a) };
+  }
+
+  function arcPath(r, startDeg, endDeg) {
+    const start = polarToXY(startDeg, r);
+    const end = polarToXY(endDeg, r);
+    const large = endDeg - startDeg > 180 ? 1 : 0;
+    return `M ${start.x} ${start.y} A ${r} ${r} 0 ${large} 1 ${end.x} ${end.y}`;
+  }
+
+  const color = s >= 7 ? '#E84040' : '#F59E0B';
+
+  return `<svg class="gauge-svg" width="200" height="110" viewBox="0 0 200 110">
+    <path d="${arcPath(r, -180, 0)}" fill="none" stroke="#1E1E2E" stroke-width="12" stroke-linecap="round"/>
+    <path d="${arcPath(r, -180, endAngle)}" fill="none" stroke="${color}" stroke-width="12" stroke-linecap="round"
+          style="filter:drop-shadow(0 0 6px ${color}80)"/>
+    <circle cx="${polarToXY(endAngle, r).x}" cy="${polarToXY(endAngle, r).y}" r="6" fill="${color}"/>
+  </svg>`;
+}
+
+// ─── SCREEN RENDERER ─────────────────────────────────────────────
+function renderScreen(n) {
+  const name = state.name || 'Friend';
+  const weekly = state.weeklySpend;
+  const monthly = (weekly * 4.33).toFixed(0);
+  const annual = (weekly * 52).toFixed(0);
+  const five = (weekly * 52 * 5).toFixed(0);
+  const ten = (weekly * 52 * 10).toFixed(0);
+  const score = riskScore();
+  const risk = riskLabel(score);
+  const topTriggers = getTopTriggers();
+
+  const screens = {
+
+    // ── PHASE 0 ──────────────────────────────────────────────────
+    1: `
+      <div class="screen-centered" style="gap:0">
+        <div style="text-align:center">
+          <div class="huge" style="font-size:76px;font-weight:900;color:var(--text);line-height:1;letter-spacing:-3px;">1,000,000+</div>
+          <p style="font-size:16px;color:var(--text-soft);margin:12px 0 0;font-weight:500;line-height:1.5;">people break free from gambling<br>addiction every year.</p>
+          <div class="separator"></div>
+          <h1 style="font-size:27px;margin-bottom:0;line-height:1.2;">Sports betting is engineered<br>for you to lose.<br><span style="color:var(--red-soft)">Every single time.</span></h1>
+          <p style="color:var(--text-muted);font-size:14px;margin-top:16px;margin-bottom:0;">This app was built to fight back.</p>
+        </div>
+        <div class="cta-area" style="padding-top:48px;width:100%">
+          <button class="btn btn-primary" onclick="goTo(2)">Show me how →</button>
+        </div>
+      </div>`,
+
+    2: `
+      <div>
+        <div class="eyebrow red">The System Is Rigged</div>
+        <h1>Betting apps don't make money<br>when you win.<br><span style="color:var(--text-muted);font-weight:400;font-size:28px">They're designed<br>so you don't.</span></h1>
+        <p>The algorithms, the bonuses, the "almost won" — none of it is random. All of it is by design.</p>
+        <div style="margin-top:24px;padding:20px;background:var(--card);border-radius:14px;border:1px solid var(--border)">
+          <div style="font-size:13px;font-weight:700;color:var(--accent);margin-bottom:10px;letter-spacing:0.05em">DID YOU KNOW</div>
+          <p style="font-size:14px;color:var(--text-soft);margin:0;line-height:1.6">The average sports betting app employs more behavioral psychologists than the largest casinos. Every notification, every offer, every interface element is A/B tested to maximize addiction.</p>
+        </div>
+        <div class="cta-area">
+          <p class="cta-hint" style="color:var(--accent);font-weight:600">Curious how your brain gets trapped?</p>
+          <button class="btn btn-primary" onclick="goTo(3)">Tell me more →</button>
+        </div>
+      </div>`,
+
+    // ── PHASE 1 ──────────────────────────────────────────────────
+    3: `
+      <div>
+        <div style="text-align:center;margin-bottom:24px">
+          <div style="font-size:42px;margin-bottom:8px">🧠</div>
+          <div class="eyebrow accent">The Neuroscience</div>
+          <h1 style="margin-bottom:0">Your brain<br>on a bet.</h1>
+        </div>
+        <p>When you place a bet, your brain releases dopamine — the same chemical triggered by cocaine, alcohol, and sex. It doesn't care if you win or lose.</p>
+        <p>What makes gambling uniquely dangerous is the <strong>near-miss</strong>. When you almost win, your brain reacts almost identically to actually winning. It keeps you coming back.</p>
+        <p>Over time, your brain recalibrates. It needs bigger bets, more risk, higher stakes to feel the same level of excitement.</p>
+        <div class="diagram">
+          <div class="diagram-step">
+            <div class="diagram-dot" style="background:var(--accent)"></div>
+            <div class="diagram-label">Bet<br>placed</div>
+          </div>
+          <div class="diagram-arrow">→</div>
+          <div class="diagram-step">
+            <div class="diagram-dot" style="background:var(--red);box-shadow:0 0 8px var(--red)"></div>
+            <div class="diagram-label">Dopamine<br>spike</div>
+          </div>
+          <div class="diagram-arrow">→</div>
+          <div class="diagram-step">
+            <div class="diagram-dot" style="background:var(--text-muted)"></div>
+            <div class="diagram-label">Crash +<br>craving</div>
+          </div>
+        </div>
+        <div class="cta-area">
+          <button class="btn btn-primary" onclick="goTo(4)">I want to understand this →</button>
+        </div>
+      </div>`,
+
+    4: `
+      <div>
+        <div class="eyebrow red">The Escalation Trap</div>
+        <h1>You don't bet more<br>because you want to.<br><span style="color:var(--red-soft)">You bet more because<br>you have to.</span></h1>
+        <p>This is called tolerance — the same mechanism behind drug and alcohol addiction. Your brain adapts to the dopamine hit. The same €20 bet that used to feel exciting now barely registers.</p>
+        <div class="step-chart">
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:14px;font-weight:600;letter-spacing:0.08em">AVERAGE ESCALATION IN SPORTS BETTORS</div>
+          <div class="step-row">
+            <div class="step-label">Week 1</div>
+            <div class="step-bar-wrap"><div class="step-bar" style="width:8%"></div></div>
+            <div class="step-val">€10</div>
+          </div>
+          <div class="step-row">
+            <div class="step-label">Month 3</div>
+            <div class="step-bar-wrap"><div class="step-bar" style="width:30%"></div></div>
+            <div class="step-val">€50</div>
+          </div>
+          <div class="step-row">
+            <div class="step-label">Month 12</div>
+            <div class="step-bar-wrap"><div class="step-bar" style="width:75%"></div></div>
+            <div class="step-val">€200+</div>
+          </div>
+          <div class="step-row" style="margin-bottom:0">
+            <div class="step-label">Year 3+</div>
+            <div class="step-bar-wrap"><div class="step-bar" style="width:100%;background:var(--red)"></div></div>
+            <div class="step-val" style="color:var(--red-soft)">€500+</div>
+          </div>
+        </div>
+        <p style="margin-top:8px">It's not about willpower. It's neuroscience. And it gets worse the longer it continues.</p>
+        <div class="cta-area">
+          <button class="btn btn-primary" onclick="goTo(5)">How bad can it actually get? →</button>
+        </div>
+      </div>`,
+
+    5: `
+      <div>
+        <div class="eyebrow red">The Real Cost</div>
+        <h1 class="xl">Betting doesn't just<br>cost money.</h1>
+        <div class="grid-2x2">
+          <div class="grid-card">
+            <div class="icon">💸</div>
+            <div class="gc-title">Financial</div>
+            <div class="gc-text">Savings, debt, borrowed money. The average problem gambler loses €10,000+ per year.</div>
+          </div>
+          <div class="grid-card">
+            <div class="icon">💤</div>
+            <div class="gc-title">Sleep</div>
+            <div class="gc-text">Late-night sessions. Replaying losses. Racing thoughts at 2am.</div>
+          </div>
+          <div class="grid-card">
+            <div class="icon">💔</div>
+            <div class="gc-title">Relationships</div>
+            <div class="gc-text">Lies to partners. Distance from family. Friendships built on hiding something.</div>
+          </div>
+          <div class="grid-card">
+            <div class="icon">🧠</div>
+            <div class="gc-title">Mental Health</div>
+            <div class="gc-text">Anxiety between bets. Shame after losses. Depression with no apparent cause.</div>
+          </div>
+        </div>
+        <p>The financial loss is the part you can calculate. The rest is harder to put a number on.</p>
+        <div class="cta-area">
+          <p class="cta-hint" style="color:var(--accent);font-weight:600">Does this sound familiar?</p>
+          <button class="btn btn-primary" onclick="goTo(6)">Keep going →</button>
+        </div>
+      </div>`,
+
+    6: `
+      <div>
+        <div class="eyebrow">The Lies We Tell Ourselves</div>
+        <h1>Any of these<br>sound familiar?</h1>
+        <div class="quote-list" id="quoteList">
+          ${[
+            '"I know when to stop."',
+            '"I have a system that actually works."',
+            '"I\'ll quit after I recover what I lost."',
+            '"Just this one last bet."',
+            '"I\'m different. I\'m in control."',
+            '"I only bet what I can afford to lose."',
+          ].map(q => `<div class="quote-item">${q}</div>`).join('')}
+        </div>
+        <p style="margin-top:16px">These aren't character flaws. They're the exact thought patterns that <strong>every person</strong> with problem gambling experiences. You are not the first person to think these things.</p>
+        <div class="cta-area">
+          <button class="btn btn-primary" onclick="goTo(7)">Tell me more →</button>
+        </div>
+      </div>`,
+
+    7: `
+      <div>
+        <div class="eyebrow accent">The Numbers Don't Lie</div>
+        <h1>Here's what the<br>research actually shows.</h1>
+        <div class="stat-block">
+          <div class="stat-number">90%</div>
+          <div class="stat-label">of problem gamblers experience at least one relapse when trying to quit alone.</div>
+          <div class="stat-sub">Without a structured plan, the odds are stacked against you.</div>
+        </div>
+        <div class="stat-block">
+          <div class="stat-number">75%</div>
+          <div class="stat-label">of people seeking help for gambling addiction are men.</div>
+          <div class="stat-sub">You're not weak for being here. You're in the majority.</div>
+        </div>
+        <div class="stat-block">
+          <div class="stat-number">44%</div>
+          <div class="stat-label">say they were too embarrassed to ask for help.</div>
+          <div class="stat-sub">The shame is the biggest barrier. Not the addiction itself.</div>
+        </div>
+        <p style="margin-top:8px">The people who break free have one thing in common: they <strong>stopped trying to do it alone.</strong></p>
+        <div class="cta-area">
+          <button class="btn btn-primary" onclick="goTo(8)">Show me the way out →</button>
+        </div>
+      </div>`,
+
+    8: `
+      <div>
+        <div class="eyebrow accent">You're In The Right Place</div>
+        <h1>The fact that you're here<br>means something.</h1>
+        <p>Most people with problem gambling never seek help. Not because they don't want to stop — but because the shame makes it feel impossible to admit.</p>
+        <p>You made it here. <strong>That's not small.</strong></p>
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px;margin:20px 0">
+          <p style="font-size:14px;color:var(--text-soft);margin:0;line-height:1.7">DeGamble was built specifically for sports bettors — not generic addiction apps, not 12-step programs, not lectures.<br><br>A plan built around how <strong>your specific addiction</strong> works.</p>
+        </div>
+        <p style="color:var(--text-soft)">Let's build yours.</p>
+        <div class="cta-area">
+          <button class="btn btn-primary" onclick="goTo(9)">Let's do this →</button>
+        </div>
+      </div>`,
+
+    // ── PHASE 2 ──────────────────────────────────────────────────
+    9: `
+      <div class="screen-centered" style="gap:0">
+        <div style="text-align:center;width:100%">
+          <h1 style="font-size:28px;margin-bottom:8px">Before we start —<br>what's your name?</h1>
+          <p class="text-muted" style="font-size:14px">We'll use it to make this personal.<br>Not for marketing. Not for spam.</p>
+          <div class="input-wrap">
+            <input class="input-field" id="nameInput" type="text" placeholder="Your first name" autocomplete="off" oninput="onNameInput(this.value)">
+            <div class="input-hint">Just your first name is fine.</div>
+          </div>
+        </div>
+        <div style="width:100%">
+          <button class="btn btn-primary" id="nameBtn" onclick="submitName()" disabled>That's me →</button>
+        </div>
+      </div>`,
+
+    // ── PHASE 3 ──────────────────────────────────────────────────
+    10: `
+      <div class="screen-centered">
+        <div style="text-align:center;width:100%">
+          <h1 style="font-size:34px;font-weight:900;margin-bottom:12px">Hey ${name}.</h1>
+          <p style="font-size:15px;line-height:1.7;color:var(--text-soft)">What you're about to answer will take about 3 minutes.</p>
+          <p style="font-size:15px;line-height:1.7;color:var(--text-soft)">No judgment. No right answers.<br>The more honest you are,<br>the more accurate your plan will be.</p>
+          <p style="font-size:13px;color:var(--text-muted);margin-top:8px">Everything stays private.</p>
+          <div class="cta-area" style="width:100%;padding-top:40px">
+            <button class="btn btn-primary" onclick="goTo(11)">I'm ready →</button>
+          </div>
+        </div>
+      </div>`,
+
+    11: `
+      <div>
+        <div class="eyebrow">Financial Profile · 1/3</div>
+        <h2>How much do you roughly<br>spend on betting per week?</h2>
+        <div class="slider-wrap">
+          <div class="slider-value"><span>€</span><span id="spendVal">${weekly}</span></div>
+          <input type="range" id="spendSlider" min="5" max="500" step="5" value="${weekly}" oninput="onSpendSlider(this.value)">
+          <div class="slider-calc">
+            <div class="calc-row"><span class="label">Per month</span><span class="val" id="monthVal">${fmt(monthly)}</span></div>
+            <div class="calc-row"><span class="label">Per year</span><span class="val big" id="yearVal">${fmt(annual)}</span></div>
+          </div>
+        </div>
+        <p class="text-muted" style="text-align:center">Approximate is fine. We just need a rough picture.</p>
+        <div class="cta-area">
+          <button class="btn btn-primary" onclick="goTo(12)">Next →</button>
+        </div>
+      </div>`,
+
+    12: `
+      <div>
+        <div class="eyebrow">Financial Profile · 2/3</div>
+        <h2>What's the largest amount<br>you've lost in a single session?</h2>
+        <div class="slider-wrap">
+          <div class="slider-value"><span>€</span><span id="lossVal">${state.biggestLoss}</span></div>
+          <input type="range" id="lossSlider" min="10" max="5000" step="10" value="${state.biggestLoss}" oninput="onLossSlider(this.value)">
+          <p style="text-align:center;font-size:14px;color:var(--text-muted);margin-top:20px">Take your time with this one.</p>
+          <div class="inline-message" id="lossMsg">That's a lot to carry. You're not alone in this.</div>
+        </div>
+        <div class="cta-area">
+          <button class="btn btn-primary" onclick="goTo(13)">Next →</button>
+        </div>
+      </div>`,
+
+    13: `
+      <div>
+        <div class="eyebrow">Financial Profile · 3/3</div>
+        <h2>How long have you<br>been betting regularly?</h2>
+        ${['Less than 1 year','1 – 3 years','3 – 5 years','5+ years'].map(o => `
+          <div class="card ${state.duration===o?'selected':''}" onclick="selectDuration('${o}')">
+            <div class="card-text">${o}</div>
+            <div class="card-check"><svg width="12" height="10" viewBox="0 0 12 10"><polyline points="1,5 4,8 11,1" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>`).join('')}
+        <p class="text-muted" style="text-align:center;margin-top:12px">There's no good or bad answer here.</p>
+        <div class="cta-area">
+          <button class="btn btn-primary" id="durationBtn" onclick="goTo(14)" ${state.duration?'':'disabled'}>Next →</button>
+        </div>
+      </div>`,
+
+    14: `
+      <div>
+        <div class="eyebrow">Behavioral Profile · 1/3</div>
+        <h2>How often do you<br>place bets?</h2>
+        ${['Every day','A few times a week','Mainly on match days','Weekends only','It varies a lot'].map(o => `
+          <div class="card ${state.frequency===o?'selected':''}" onclick="selectFrequency('${o}')">
+            <div class="card-text">${o}</div>
+            <div class="card-check"><svg width="12" height="10" viewBox="0 0 12 10"><polyline points="1,5 4,8 11,1" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>`).join('')}
+        <div class="cta-area">
+          <button class="btn btn-primary" id="freqBtn" onclick="goTo(15)" ${state.frequency?'':'disabled'}>Next →</button>
+        </div>
+      </div>`,
+
+    15: `
+      <div>
+        <div class="eyebrow">Behavioral Profile · 2/3</div>
+        <h2>${name}, when do you feel<br>the strongest urge to bet?</h2>
+        <p class="text-muted" style="margin-bottom:16px">Select everything that applies.</p>
+        ${[
+          'When I\'m bored or have nothing to do',
+          'While watching a match live',
+          'After a loss — to win back what I lost',
+          'When I get a bonus, promo or free bet offer',
+          'When I\'m with friends who also bet',
+          'When I\'m stressed, anxious or overwhelmed',
+          'Late at night, when I can\'t sleep',
+          'After a drink or two',
+          'When I\'m feeling low or empty',
+        ].map(o => `
+          <div class="checkbox-card ${state.triggers.includes(o)?'checked':''}" onclick="toggleTrigger('${o.replace(/'/g,"\\'")}')">
+            <div class="cb-box"><svg width="10" height="8" viewBox="0 0 10 8"><polyline points="1,4 3.5,7 9,1" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="cb-text">${o}</div>
+          </div>`).join('')}
+        <div class="cta-area">
+          <button class="btn btn-primary" id="triggerBtn" onclick="goTo(16)" ${state.triggers.length>0?'':'disabled'}>These are mine →</button>
+        </div>
+      </div>`,
+
+    16: `
+      <div>
+        <div class="eyebrow">Behavioral Profile · 3/3</div>
+        <h2>Why do you bet?<br><span style="font-weight:500;color:var(--text-muted)">Be honest — this is for you.</span></h2>
+        ${[
+          'The adrenaline and excitement of the game',
+          'I genuinely believe I can profit from it',
+          'To escape stress, boredom or problems',
+          'It\'s become a habit — I do it without thinking',
+          'Social — my friends bet, it\'s what we do',
+          'The fantasy of a big win changing everything',
+          'I\'m not sure anymore. I just do it.',
+        ].map(o => `
+          <div class="checkbox-card ${state.motivation.includes(o)?'checked':''}" onclick="toggleMotivation('${o.replace(/'/g,"\\'")}')">
+            <div class="cb-box"><svg width="10" height="8" viewBox="0 0 10 8"><polyline points="1,4 3.5,7 9,1" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="cb-text">${o}</div>
+          </div>`).join('')}
+        <div class="cta-area">
+          <button class="btn btn-primary" id="motivBtn" onclick="goTo(17)" ${state.motivation.length>0?'':'disabled'}>Next →</button>
+        </div>
+      </div>`,
+
+    17: `
+      <div>
+        <div class="eyebrow">Your History</div>
+        <h2>Have you tried to stop<br>or cut back before?</h2>
+        ${[
+          'Yes — multiple times, but it didn\'t last',
+          'Yes — once, briefly',
+          'No — this is the first time I\'m facing it',
+        ].map(o => `
+          <div class="card ${state.previousAttempts===o?'selected':''}" onclick="selectAttempts('${o.replace(/'/g,"\\'")}')">
+            <div class="card-text">${o}</div>
+            <div class="card-check"><svg width="12" height="10" viewBox="0 0 12 10"><polyline points="1,5 4,8 11,1" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>`).join('')}
+        <p class="text-muted" style="text-align:center;margin-top:12px">Whatever you've tried before — it counts. It means you already know something has to change.</p>
+        <div class="cta-area">
+          <button class="btn btn-primary" id="attemptsBtn" onclick="goTo(18)" ${state.previousAttempts?'':'disabled'}>Next →</button>
+        </div>
+      </div>`,
+
+    18: `
+      <div class="screen-centered">
+        <div style="text-align:center;width:100%">
+          <h1 style="font-size:28px;line-height:1.3">${name}, the next two questions<br>are the most important ones.</h1>
+          <p style="font-size:15px;color:var(--text-soft);line-height:1.7;margin-top:12px">They're also the ones most people have never answered out loud before.</p>
+          <p style="font-size:15px;color:var(--text-soft)">Take your time.</p>
+          <div style="width:80%;height:1px;background:var(--separator);margin:32px auto"></div>
+          <div class="cta-area" style="padding-top:0;width:100%">
+            <button class="btn btn-primary" onclick="goTo(19)">I'm ready →</button>
+          </div>
+        </div>
+      </div>`,
+
+    19: `
+      <div>
+        <h2 style="font-size:22px;margin-bottom:24px">Does anyone in your life<br>know the full picture<br>of your betting?</h2>
+        ${[
+          'My partner knows most of it',
+          'My family knows',
+          'Some friends know',
+          'Nobody knows — I carry this alone',
+          'I\'ve hidden it from almost everyone',
+        ].map(o => `
+          <div class="card ${state.whoKnows===o?'selected':''}" onclick="selectWhoKnows('${o.replace(/'/g,"\\'")}')">
+            <div class="card-text">${o}</div>
+            <div class="card-check"><svg width="12" height="10" viewBox="0 0 12 10"><polyline points="1,5 4,8 11,1" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>`).join('')}
+        <div class="cta-area">
+          <button class="btn btn-primary" id="whoKnowsBtn" onclick="goTo(20)" ${state.whoKnows?'':'disabled'}>Next →</button>
+        </div>
+      </div>`,
+
+    20: `
+      <div>
+        <h2 style="font-size:24px;line-height:1.3;margin-bottom:8px">Have you ever lied about<br>how much you've lost —<br>or how often you bet?</h2>
+        <div class="binary-grid">
+          <div class="binary-btn ${state.hasLied==='Yes'?'selected':''}" onclick="selectLied('Yes')">Yes</div>
+          <div class="binary-btn ${state.hasLied==='No'?'selected':''}" onclick="selectLied('No')">No</div>
+        </div>
+        <div class="inline-message ${state.hasLied==='Yes'?'visible':''}" id="liedMsgYes">
+          Thank you for being honest, ${name}.<br>Most people never say that out loud.<br><strong style="color:var(--text)">That took real courage.</strong>
+        </div>
+        <div class="inline-message ${state.hasLied==='No'?'visible':''}" id="liedMsgNo">
+          Good. Honesty with yourself is where recovery starts.
+        </div>
+        <div class="cta-area">
+          <button class="btn btn-primary" id="liedBtn" onclick="startCalculating()" ${state.hasLied?'':'disabled'}>Continue →</button>
+        </div>
+      </div>`,
+
+    // ── PHASE 4 ──────────────────────────────────────────────────
+    21: `
+      <div class="loading-screen">
+        <div class="loading-logo">De<span>Gamble</span></div>
+        <div class="loading-messages" id="loadingMsg">Analyzing your betting patterns...</div>
+        <div class="progress-bar-track">
+          <div class="progress-bar-fill" id="loadingBar"></div>
+        </div>
+        <div class="loading-sub">This is personalized to your answers.</div>
+      </div>`,
+
+    // ── PHASE 5 ──────────────────────────────────────────────────
+    22: `
+      <div>
+        <div class="eyebrow" style="text-align:center">${name}'s DeGamble Report</div>
+        <div class="gauge-wrap">
+          <div id="gaugeContainer">${buildGauge(score)}</div>
+          <div class="gauge-score" id="gaugeScore">0.0</div>
+          <div class="gauge-label ${risk.class}">${risk.label}</div>
+        </div>
+        <p style="text-align:center;font-size:14px;line-height:1.7">Your combination of betting frequency, triggers, and patterns places you in the top <strong>${risk.percentile}</strong> of highest-risk profiles we've assessed.</p>
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 18px;margin-top:16px">
+          <p style="font-size:13px;color:var(--text-muted);margin:0;line-height:1.6">This is not a judgment. It's a starting point — and the reason a structured plan matters.</p>
+        </div>
+        <div class="cta-area">
+          <button class="btn btn-primary" onclick="goTo(23)">See my full report →</button>
+        </div>
+      </div>`,
+
+    23: `
+      <div>
+        <h2 style="font-size:24px">Here's what betting has<br>actually cost you, ${name}.</h2>
+        <div class="impact-lines">
+          <div class="impact-row big">
+            <span class="impact-label">Estimated yearly loss</span>
+            <span class="impact-val">${fmt(annual)}</span>
+          </div>
+          <div class="impact-row">
+            <span class="impact-label">In 5 years</span>
+            <span class="impact-val">${fmt(five)}</span>
+          </div>
+          <div class="impact-row ten">
+            <span class="impact-label">In 10 years</span>
+            <span class="impact-val">${fmt(ten)}</span>
+          </div>
+        </div>
+        <div class="comparison-grid">
+          <div class="comp-card">
+            <div class="comp-icon">🚗</div>
+            <div class="comp-text">A new car — fully paid</div>
+          </div>
+          <div class="comp-card">
+            <div class="comp-icon">✈️</div>
+            <div class="comp-text">5 years of family holidays</div>
+          </div>
+          <div class="comp-card">
+            <div class="comp-icon">🏠</div>
+            <div class="comp-text">Deposit on your own flat</div>
+          </div>
+          <div class="comp-card">
+            <div class="comp-icon">🧒</div>
+            <div class="comp-text">Your child's university fund</div>
+          </div>
+        </div>
+        <p class="text-muted" style="text-align:center;font-size:11px;margin-top:8px">Based on your estimated weekly spend of ${fmt(weekly)}.</p>
+        <div class="cta-area">
+          <button class="btn btn-primary" onclick="goTo(24)">Next →</button>
+        </div>
+      </div>`,
+
+    24: `
+      <div>
+        <div class="eyebrow accent">Your Triggers</div>
+        <h2>Your personal betting triggers,<br>${name}.</h2>
+        <p style="font-size:14px;color:var(--text-muted)">These are the specific moments your brain is most vulnerable. DeGamble builds a response plan for each one.</p>
+        ${topTriggers.length > 0 ? topTriggers.map(t => `
+          <div class="trigger-card">
+            <div class="risk-dot ${t.risk}"></div>
+            <div>
+              <div class="trigger-name">${t.name}</div>
+              <div class="trigger-desc">${t.desc}</div>
+            </div>
+          </div>`).join('') : `
+          <div class="trigger-card">
+            <div class="risk-dot high"></div>
+            <div>
+              <div class="trigger-name">Multiple high-risk triggers identified</div>
+              <div class="trigger-desc">DeGamble will map your specific patterns and build a personalized response plan.</div>
+            </div>
+          </div>`}
+        <div class="cta-area">
+          <button class="btn btn-primary" onclick="goTo(25)">See how I compare →</button>
+        </div>
+      </div>`,
+
+    25: `
+      <div>
+        <div class="eyebrow">Your Profile</div>
+        <h2>How you compare to others<br>on DeGamble.</h2>
+        <div class="bar-chart">
+          <div class="bar-row">
+            <div class="bar-row-label">Average DeGamble user</div>
+            <div class="bar-outer"><div class="bar-inner avg" id="avgBar"></div></div>
+          </div>
+          <div class="bar-row" style="margin-bottom:0">
+            <div class="bar-row-label">You, ${name}</div>
+            <div class="bar-outer"><div class="bar-inner you" id="youBar"></div></div>
+          </div>
+        </div>
+        <div style="background:var(--card);border-radius:12px;padding:16px 18px;border:1px solid var(--border);margin-bottom:12px">
+          <p style="font-size:14px;color:var(--text-soft);margin:0;line-height:1.6">Your betting frequency is higher than <strong style="color:var(--text)">84%</strong> of people who've come to DeGamble.</p>
+        </div>
+        <div style="background:rgba(79,110,247,0.08);border-radius:12px;padding:16px 18px;border:1px solid rgba(79,110,247,0.2)">
+          <p style="font-size:14px;color:var(--text-soft);margin:0;line-height:1.6">Users with your profile who complete the DeGamble program have a <strong style="color:var(--accent)">3× higher success rate</strong> than going alone.</p>
+        </div>
+        <p style="text-align:center;font-size:14px;color:var(--text-muted);margin-top:16px">That's not a reason for shame. It's a reason for a serious plan.</p>
+        <div class="cta-area">
+          <button class="btn btn-primary" onclick="goTo(26)">Show me the plan →</button>
+        </div>
+      </div>`,
+
+    // ── PHASE 6 ──────────────────────────────────────────────────
+    26: `
+      <div>
+        <div class="eyebrow accent">Your Goal</div>
+        <h2>${name}, when do you want<br>to be free?</h2>
+        <div class="goal-grid">
+          ${[
+            {label:'30 days', days:30},
+            {label:'90 days', days:90},
+            {label:'1 year', days:365},
+            {label:'For good', days:999},
+          ].map(g => `
+            <div class="goal-btn ${state.goal===g.label?'selected':''}" onclick="selectGoal('${g.label}',${g.days})">
+              ${g.label}
+            </div>`).join('')}
+        </div>
+        <div class="goal-confirm" id="goalConfirm">
+          ${state.goal ? `Your goal: <strong>free by ${goalDateString()}</strong>${state.goalDays<999?` · ${state.goalDays} days from today`:''}` : ''}
+        </div>
+        <div class="cta-area">
+          <button class="btn btn-primary" id="goalBtn" onclick="goTo(27)" ${state.goal?'':'disabled'}>This is my goal →</button>
+        </div>
+      </div>`,
+
+    27: `
+      <div>
+        <div class="eyebrow accent">Your Recovery Path</div>
+        <h2>Here's what the next<br>${state.goalDays < 999 ? state.goalDays : '365'} days look like.</h2>
+        <div class="timeline" id="timeline">
+          <div class="tl-item">
+            <div class="tl-dot today"></div>
+            <div class="tl-when">Today</div>
+            <div class="tl-what">You named the problem. <strong>Most people never get this far.</strong></div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot"></div>
+            <div class="tl-when">Day 3</div>
+            <div class="tl-what">First urge hits. Your DeGamble plan tells you <strong>exactly what to do</strong> in that moment.</div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot"></div>
+            <div class="tl-when">Day 7</div>
+            <div class="tl-what">Your triggers are mapped. You have a specific response plan for each one.</div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot"></div>
+            <div class="tl-when">Day 30</div>
+            <div class="tl-what"><strong style="color:var(--green)">${fmt(weekly*4.33)} saved.</strong> The urges are still there — but you've beaten every one.</div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot"></div>
+            <div class="tl-when">Day 90</div>
+            <div class="tl-what">Your brain's dopamine baseline begins to reset. <strong>The pull gets quieter.</strong></div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot"></div>
+            <div class="tl-when">Day 180</div>
+            <div class="tl-what">The hiding stops. People around you notice something is different.</div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot" style="background:var(--accent);box-shadow:0 0 0 3px rgba(79,110,247,0.3)"></div>
+            <div class="tl-when">Day 365</div>
+            <div class="tl-what"><strong style="color:var(--accent)">${fmt(annual)} saved.</strong> No more lies. No more hiding. Back in control.</div>
+          </div>
+        </div>
+        <div class="cta-area">
+          <button class="btn btn-primary" onclick="goTo(28)">I want this →</button>
+        </div>
+      </div>`,
+
+    28: `
+      <div>
+        <div class="eyebrow accent">Someone Who Made It</div>
+        <h2>${name}, here's someone<br>who was exactly where you are.</h2>
+        <div class="testimonial-card">
+          <div class="t-avatar">M.R.</div>
+          <div class="t-quote">"I had a system. I kept records. I genuinely thought I was smarter than the bookies. DeGamble didn't lecture me. It showed me my own patterns back to me — and I couldn't argue with them."</div>
+          <div class="t-name">M.R. — 8 months free</div>
+          <div class="t-sub">Sports bettor, 4 years. Now 8 months clean.</div>
+        </div>
+        <div style="text-align:center;padding:16px 0">
+          <p style="font-size:16px;font-weight:700;color:var(--text);margin-bottom:4px">Every year, over 1,000,000 people<br>break free from gambling addiction.</p>
+          <p style="font-size:14px;color:var(--text-muted)">Your plan is ready.</p>
+        </div>
+        <div class="cta-area">
+          <button class="btn btn-primary" onclick="goTo(29)">See my plan →</button>
+        </div>
+      </div>`,
+
+    // ── PHASE 7 ──────────────────────────────────────────────────
+    29: `
+      <div>
+        <h2 style="font-size:22px;text-align:center;margin-bottom:20px">${name}'s DeGamble Plan<br>is ready.</h2>
+        <div class="summary-items">
+          <div class="summary-row"><span class="check">✓</span><span class="label">Risk profile</span><span class="val" style="color:var(--red-soft)">${risk.label} (${score}/10)</span></div>
+          <div class="summary-row"><span class="check">✓</span><span class="label">Personal triggers</span><span class="val">${state.triggers.length} identified</span></div>
+          <div class="summary-row"><span class="check">✓</span><span class="label">Goal</span><span class="val">Free by ${goalDateString()}</span></div>
+        </div>
+
+        <div class="plan-card best">
+          <div class="plan-badge">⭐ BEST VALUE</div>
+          <div class="plan-name">Annual Plan</div>
+          <div class="plan-price">€4.99 <span>/ month</span></div>
+          <div class="plan-sub">billed €59.99/year · saves 62%</div>
+        </div>
+        <div class="plan-card" style="margin-bottom:20px">
+          <div class="plan-name">Monthly Plan</div>
+          <div class="plan-price">€12.99 <span>/ month</span></div>
+          <div class="plan-sub">billed monthly · cancel anytime</div>
+        </div>
+
+        <p style="text-align:center;font-size:13px;color:var(--text-muted);margin-bottom:16px">Less than one average bet per month.</p>
+
+        <div class="trust-row">
+          <div class="trust-item">🔒 Discreet billing</div>
+          <div class="trust-item">↩️ Cancel anytime</div>
+          <div class="trust-item">✅ 7-day guarantee</div>
+        </div>
+
+        <div class="cta-area" style="padding-top:16px">
+          <button class="btn btn-primary" style="font-size:17px;padding:20px" onclick="alert('Payment flow would open here.')">Start today, ${name} →</button>
+          <p style="text-align:center;font-size:12px;color:var(--text-muted);margin-top:12px">Thousands of people have started this exact journey.<br>The hardest step is the one you already took.</p>
+        </div>
+      </div>`,
+  };
+
+  return screens[n] || '<div style="padding:40px;color:white;text-align:center">Screen not found</div>';
+}
+
+// ─── NAVIGATION ──────────────────────────────────────────────────
+let isTransitioning = false;
+
+function goTo(n) {
+  if (isTransitioning) return;
+  const prev = state.currentScreen;
+  state.currentScreen = n;
+  transition(prev, n);
+  updateProgress(n);
+}
+
+function transition(from, to) {
+  isTransitioning = true;
+  const container = document.getElementById('screens');
+  const oldScreen = container.querySelector('.screen.active');
+
+  if (oldScreen) {
+    oldScreen.classList.add('exiting');
+    oldScreen.classList.remove('active');
+  }
+
+  // Build new screen
+  const div = document.createElement('div');
+  div.className = 'screen';
+  div.setAttribute('data-screen', to);
+  div.innerHTML = renderScreen(to);
+  container.appendChild(div);
+
+  // Trigger enter animation
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      div.classList.add('active');
+      isTransitioning = false;
+      onScreenEnter(to, div);
+      // Clean up exiting
+      setTimeout(() => {
+        if (oldScreen && oldScreen.parentNode) oldScreen.parentNode.removeChild(oldScreen);
+      }, 400);
+    });
+  });
+}
+
+function updateProgress(n) {
+  const track = document.getElementById('progressTrack');
+  const fill = document.getElementById('progressFill');
+  if (n < 9 || n === 21) {
+    track.classList.remove('visible');
+    return;
+  }
+  track.classList.add('visible');
+  const pct = Math.round(((n - 9) / (TOTAL_SCREENS - 9)) * 100);
+  fill.style.width = pct + '%';
+}
+
+// ─── SCREEN LIFECYCLE ────────────────────────────────────────────
+function onScreenEnter(n, container) {
+  // Screen 6: Animate quotes
+  if (n === 6) {
+    const items = container.querySelectorAll('.quote-item');
+    items.forEach((el, i) => {
+      setTimeout(() => el.classList.add('visible'), 150 + i * 180);
+    });
+  }
+
+  // Screen 11: Slider init
+  if (n === 11) {
+    const sl = container.querySelector('#spendSlider');
+    if (sl) sl.addEventListener('input', e => onSpendSlider(e.target.value));
+    updateSpendDisplay(state.weeklySpend);
+  }
+
+  // Screen 12: Slider init + gradient fill
+  if (n === 12) {
+    const sl = container.querySelector('#lossSlider');
+    if (sl) {
+      updateLossDisplay(state.biggestLoss);
+      if (state.biggestLoss >= 500) {
+        setTimeout(() => {
+          const msg = document.getElementById('lossMsg');
+          if (msg) msg.classList.add('visible');
+        }, 200);
+      }
+    }
+  }
+
+  // Screen 21: Loading animation
+  if (n === 21) {
+    startLoadingAnimation();
+  }
+
+  // Screen 22: Animate gauge score
+  if (n === 22) {
+    animateGaugeScore();
+  }
+
+  // Screen 25: Animate bars
+  if (n === 25) {
+    setTimeout(() => {
+      const avg = document.getElementById('avgBar');
+      const you = document.getElementById('youBar');
+      const s = parseFloat(riskScore());
+      const youPct = Math.min(95, Math.round((s / 9.9) * 100));
+      if (avg) avg.style.width = '38%';
+      if (you) you.style.width = youPct + '%';
+    }, 200);
+  }
+
+  // Screen 27: Animate timeline items
+  if (n === 27) {
+    const items = container.querySelectorAll('.tl-item');
+    items.forEach((el, i) => {
+      setTimeout(() => el.classList.add('visible'), 200 + i * 200);
+    });
+  }
+}
+
+// ─── SLIDER HANDLERS ─────────────────────────────────────────────
+function onSpendSlider(val) {
+  state.weeklySpend = parseInt(val);
+  updateSpendDisplay(state.weeklySpend);
+}
+
+function updateSpendDisplay(w) {
+  const sv = document.getElementById('spendVal');
+  const mv = document.getElementById('monthVal');
+  const yv = document.getElementById('yearVal');
+  if (sv) sv.textContent = w;
+  if (mv) mv.textContent = fmt(w * 4.33);
+  if (yv) yv.textContent = fmt(w * 52);
+
+  const sl = document.getElementById('spendSlider');
+  if (sl) {
+    const pct = ((w - 5) / (500 - 5)) * 100;
+    sl.style.background = `linear-gradient(to right, var(--accent) ${pct}%, var(--border) ${pct}%)`;
+  }
+}
+
+function onLossSlider(val) {
+  state.biggestLoss = parseInt(val);
+  updateLossDisplay(state.biggestLoss);
+}
+
+function updateLossDisplay(loss) {
+  const lv = document.getElementById('lossVal');
+  if (lv) lv.textContent = loss >= 5000 ? '5,000+' : loss.toLocaleString('de-DE');
+
+  const sl = document.getElementById('lossSlider');
+  if (sl) {
+    const pct = ((loss - 10) / (5000 - 10)) * 100;
+    sl.style.background = `linear-gradient(to right, var(--accent) ${pct}%, var(--border) ${pct}%)`;
+  }
+
+  const msg = document.getElementById('lossMsg');
+  if (msg) {
+    if (loss >= 500) msg.classList.add('visible');
+    else msg.classList.remove('visible');
+  }
+}
+
+// ─── SELECTION HANDLERS ──────────────────────────────────────────
+function onNameInput(val) {
+  state.name = val.trim();
+  const btn = document.getElementById('nameBtn');
+  if (btn) btn.disabled = !state.name;
+}
+
+function submitName() {
+  if (state.name) goTo(10);
+}
+
+function selectDuration(val) {
+  state.duration = val;
+  document.querySelectorAll('.card').forEach(c => {
+    c.classList.toggle('selected', c.querySelector('.card-text')?.textContent.trim() === val);
+  });
+  const btn = document.getElementById('durationBtn');
+  if (btn) btn.disabled = false;
+}
+
+function selectFrequency(val) {
+  state.frequency = val;
+  document.querySelectorAll('.card').forEach(c => {
+    c.classList.toggle('selected', c.querySelector('.card-text')?.textContent.trim() === val);
+  });
+  const btn = document.getElementById('freqBtn');
+  if (btn) btn.disabled = false;
+}
+
+function toggleTrigger(val) {
+  const idx = state.triggers.indexOf(val);
+  if (idx > -1) state.triggers.splice(idx, 1);
+  else state.triggers.push(val);
+
+  document.querySelectorAll('.checkbox-card').forEach(c => {
+    const txt = c.querySelector('.cb-text')?.textContent.trim();
+    if (txt === val) c.classList.toggle('checked', state.triggers.includes(val));
+  });
+  const btn = document.getElementById('triggerBtn');
+  if (btn) btn.disabled = state.triggers.length === 0;
+}
+
+function toggleMotivation(val) {
+  const idx = state.motivation.indexOf(val);
+  if (idx > -1) state.motivation.splice(idx, 1);
+  else state.motivation.push(val);
+
+  document.querySelectorAll('.checkbox-card').forEach(c => {
+    const txt = c.querySelector('.cb-text')?.textContent.trim();
+    if (txt === val) c.classList.toggle('checked', state.motivation.includes(val));
+  });
+  const btn = document.getElementById('motivBtn');
+  if (btn) btn.disabled = state.motivation.length === 0;
+}
+
+function selectAttempts(val) {
+  state.previousAttempts = val;
+  document.querySelectorAll('.card').forEach(c => {
+    c.classList.toggle('selected', c.querySelector('.card-text')?.textContent.trim() === val);
+  });
+  const btn = document.getElementById('attemptsBtn');
+  if (btn) btn.disabled = false;
+}
+
+function selectWhoKnows(val) {
+  state.whoKnows = val;
+  document.querySelectorAll('.card').forEach(c => {
+    c.classList.toggle('selected', c.querySelector('.card-text')?.textContent.trim() === val);
+  });
+  const btn = document.getElementById('whoKnowsBtn');
+  if (btn) btn.disabled = false;
+}
+
+function selectLied(val) {
+  state.hasLied = val;
+  document.querySelectorAll('.binary-btn').forEach(b => {
+    b.classList.toggle('selected', b.textContent.trim() === val);
+  });
+  const msgY = document.getElementById('liedMsgYes');
+  const msgN = document.getElementById('liedMsgNo');
+  if (msgY) { msgY.classList.toggle('visible', val === 'Yes'); }
+  if (msgN) { msgN.classList.toggle('visible', val === 'No'); }
+  const btn = document.getElementById('liedBtn');
+  if (btn) btn.disabled = false;
+}
+
+function selectGoal(label, days) {
+  state.goal = label;
+  state.goalDays = days;
+  document.querySelectorAll('.goal-btn').forEach(b => {
+    b.classList.toggle('selected', b.textContent.trim().replace(/\n.*/,'').trim() === label);
+  });
+  const confirm = document.getElementById('goalConfirm');
+  if (confirm) {
+    const dateStr = days < 999 ? `free by <strong>${goalDateString()}</strong> · ${days} days from today` : `<strong>free for good</strong>`;
+    confirm.innerHTML = `Your goal: ${dateStr}`;
+  }
+  const btn = document.getElementById('goalBtn');
+  if (btn) btn.disabled = false;
+}
+
+function startCalculating() {
+  goTo(21);
+}
+
+// ─── LOADING ANIMATION ───────────────────────────────────────────
+function startLoadingAnimation() {
+  const messages = [
+    'Analyzing your betting patterns...',
+    'Calculating your financial impact...',
+    'Mapping your personal triggers...',
+    'Identifying your risk profile...',
+    'Building your DeGamble plan...',
+  ];
+  let msgIdx = 0;
+  let pct = 0;
+
+  const bar = document.getElementById('loadingBar');
+  const msg = document.getElementById('loadingMsg');
+
+  const interval = setInterval(() => {
+    pct += Math.random() * 18 + 8;
+    if (pct > 100) pct = 100;
+    if (bar) bar.style.width = pct + '%';
+
+    msgIdx = Math.min(Math.floor((pct / 100) * messages.length), messages.length - 1);
+    if (msg) msg.textContent = messages[msgIdx];
+
+    if (pct >= 100) {
+      clearInterval(interval);
+      setTimeout(() => goTo(22), 600);
+    }
+  }, 500);
+}
+
+// ─── GAUGE ANIMATION ─────────────────────────────────────────────
+function animateGaugeScore() {
+  const target = parseFloat(riskScore());
+  const scoreEl = document.getElementById('gaugeScore');
+  let current = 0;
+  const duration = 1200;
+  const start = performance.now();
+
+  function step(now) {
+    const elapsed = now - start;
+    const progress = Math.min(elapsed / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    current = target * eased;
+    if (scoreEl) scoreEl.textContent = current.toFixed(1);
+    if (progress < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────
+function init() {
+  const container = document.getElementById('screens');
+  const div = document.createElement('div');
+  div.className = 'screen active';
+  div.setAttribute('data-screen', 1);
+  div.innerHTML = renderScreen(1);
+  container.appendChild(div);
+}
+
+init();
+</script>
+</body>
+</html>
